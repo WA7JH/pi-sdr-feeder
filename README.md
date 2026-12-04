@@ -1,0 +1,139 @@
+# pi-sdr-feeder
+
+**One command turns a Raspberry Pi into an aircraft and ship tracking station.**
+
+One cheap USB radio on 1090 MHz feeds **Flightradar24, FlightAware and ADS-B Exchange** at the same time. Add a second radio on 162 MHz and it also tracks **ships (AIS)**. A built-in status page tells you which radio is which, which helps a lot when you're up a ladder swapping antennas.
+
+```
+1090 MHz dongle ─► dump1090-fa ─┬─► Flightradar24
+                                ├─► FlightAware
+                                ├─► ADS-B Exchange
+                                └─► local aircraft map + data on port 30003
+
+ 162 MHz dongle ─► AIS-catcher ─┬─► aiscatcher.org
+   (optional)                   └─► local ship map + NMEA data on port 10110
+```
+
+Each piece is optional. Pick the networks you want.
+
+---
+
+## What you need
+
+| Item | Notes |
+|---|---|
+| Raspberry Pi 3, 4 or 5 | with a good power supply |
+| microSD card | 16 GB or larger |
+| RTL-SDR dongle for aircraft | a 1090 MHz ADS-B stick (FlightAware Pro Stick, Nooelec, RTL-SDR Blog V4…) |
+| 1090 MHz antenna | as high as you can get it |
+| *Optional:* second RTL-SDR for ships | any RTL-SDR |
+| *Optional:* marine VHF antenna | a marine VHF whip, or a 2 m ham vertical works well |
+| Your location | latitude and longitude (right-click your house in Google Maps) |
+| Antenna height above **sea level** | ground elevation + height of the antenna above ground, in feet |
+
+---
+
+## Setup: three steps
+
+### 1. Flash the SD card
+
+1. Install **Raspberry Pi Imager** from raspberrypi.com/software.
+2. Choose your Pi model, then **Raspberry Pi OS Lite (64-bit)** based on **Bookworm**. If Imager lists a newer version first, look under *Raspberry Pi OS (other)* for the Bookworm / Legacy 64-bit Lite version.
+3. Click **Edit settings** and set a username, password, Wi-Fi (if not using Ethernet), and **turn on SSH**.
+4. Write the card, put it in the Pi, plug in your dongle(s), and power it on.
+
+### 2. Connect to the Pi
+
+From your computer (Terminal on Mac/Linux, PowerShell or PuTTY on Windows):
+
+```
+ssh yourusername@raspberrypi.local
+```
+
+### 3. Run the installer
+
+```
+curl -sSL -o install.sh https://raw.githubusercontent.com/WA7JH/pi-sdr-feeder/main/install.sh
+sudo bash install.sh
+```
+
+Then answer the questions. The installer:
+
+- asks for your location, antenna height, and which networks you want
+- **labels your dongles**: it asks you to plug them in one at a time and writes a permanent ID into each one, so the software always uses the right radio whichever USB port it's in
+- installs each network's **official** software and connects them all to one decoder
+- prints a summary with every link and ID you need, and saves it to `/root/pi-sdr-feeder-summary.txt`
+- reboots
+
+Takes about 20–30 minutes. Flightradar24's and ADS-B Exchange's own setup programs ask a few questions partway through, and the installer shows you exactly what to type before each one.
+
+---
+
+## After the reboot: claim your feeds
+
+Each network needs one step on its website. The installer's summary gives you the exact links.
+
+| Network | What to do |
+|---|---|
+| **FlightAware** | Open the claim link from the summary while signed in. Then on your stats page, open site settings, enter your antenna height, and turn on MLAT. |
+| **ADS-B Exchange** | Create a free account and link the feeder ID from the summary. Check it at adsbexchange.com/myip. |
+| **Flightradar24** | Your sharing key is linked to the email you signed up with. Sign in at flightradar24.com to see your stats. |
+| **aiscatcher.org** | If you skipped the key, register at aiscatcher.org/addstation, then run the installer again and paste the key. |
+
+Feeding usually gets you perks such as a free FlightAware Enterprise account and ad-free ADS-B Exchange. Check each site for current details.
+
+---
+
+## Your local pages
+
+Replace `PI` with your Pi's address (shown at the end of the install):
+
+| Page | Address |
+|---|---|
+| **SDR status**: which dongle is which, live message counts | `http://PI:8095` |
+| Aircraft map (SkyAware) | `http://PI/skyaware/` |
+| Flightradar24 feeder status | `http://PI:8754` |
+| Ship map | `http://PI:8100` |
+| Ship data for OpenCPN etc. (NMEA over TCP) | `PI` port `10110` |
+| Aircraft data for other apps (BaseStation/SBS over TCP) | `PI` port `30003` |
+
+### The SDR status page
+
+Bookmark it on your phone before you go up on the roof.
+
+- **Green (RECEIVING):** plugged in and hearing traffic.
+- **Amber (no signal):** plugged in but hearing nothing. Check the antenna and cable.
+- **Red (UNPLUGGED):** that dongle isn't connected. Unplug a USB cable and its card turns red within 2 seconds, which shows you which stick is which.
+
+---
+
+## Running it again
+
+Running the installer again is safe. It offers your previous answers as defaults, re-applies settings, and skips anything already done. Use it to add a network later, add your aiscatcher.org key, or change your location.
+
+## Troubleshooting
+
+| Problem | Try |
+|---|---|
+| "Expected exactly 1 dongle" during labelling | Make sure only the one dongle is plugged in, then run the installer again. |
+| A card on the status page stays red | That dongle isn't detected. Reseat the USB cable or try another port. A powered USB hub helps on a Pi 3. |
+| Amber "no signal" for aircraft | Check the antenna connection. Aircraft are almost always in range, so this usually means a cable or antenna problem. |
+| Amber "no signal" for ships | Normal if you're far from water or it's quiet. AIS traffic comes in bursts. |
+| Something else | The full install log is in `/var/log/pi-sdr-feeder.log`. Check a service with `systemctl status dump1090-fa` (or `fr24feed`, `piaware`, `adsbexchange-feed`, `ais-catcher`, `sdr-status`). |
+
+## Good to know
+
+- **Flightradar24 MLAT is turned off.** Flightradar24 asks for this when you also feed other networks. FlightAware and ADS-B Exchange still do MLAT for your station.
+- **Use a fresh SD card.** Old Pi24 (Flightradar24) images have a boot-partition problem that breaks system updates, and the installer warns you if it detects one.
+- The installer stores your answers in `/etc/pi-sdr-feeder.conf` (readable by root only).
+
+## Credits
+
+This project glues together other people's work:
+[dump1090-fa & PiAware](https://flightaware.com/adsb/piaware/) (FlightAware),
+[fr24feed](https://www.flightradar24.com/share-your-data) (Flightradar24),
+[ADS-B Exchange feed client](https://www.adsbexchange.com/),
+[AIS-catcher](https://github.com/jvde-github/AIS-catcher) (jvde-github).
+It downloads each one from its official source at install time. This project isn't affiliated with any of those networks.
+
+Made by WA7JH. MIT license.
