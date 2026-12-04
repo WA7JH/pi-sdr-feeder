@@ -1,0 +1,15 @@
+# Changelog
+
+All notable changes to pi-sdr-feeder. Newest first.
+
+## 1.0.0 — 2026-12-03
+
+First public release.
+
+- One-command installer (`install.sh`) for a fresh Raspberry Pi OS Lite 64-bit (Bookworm).
+- Guided dongle labelling: writes serial `00001090` to the ADS-B dongle and `00000162` to the AIS dongle so each program always uses the right radio.
+- Aircraft: dump1090-fa as the single decoder, feeding Flightradar24 (Beast TCP, MLAT off), FlightAware (PiAware) and ADS-B Exchange.
+- Ships: AIS-catcher with aiscatcher.org sharing, ship map on port 8100 and NMEA on port 10110, auto-restart.
+- SDR status page on port 8095 showing which dongle is plugged in and receiving.
+- End-of-install summary with claim links and feeder IDs, saved to `/root/pi-sdr-feeder-summary.txt`.
+- Safe to re-run; previous answers become the defaults.
