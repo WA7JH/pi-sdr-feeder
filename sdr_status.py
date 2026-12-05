@@ -49,7 +49,8 @@ def listen(d):
                     data = c.recv(65536)
                     if not data:
                         break
-                    n = data.count(b"\n")
+                    # Count message lines; skip "!" status lines (dump978-fa sends one on connect).
+                    n = data.count(b"\n") - data.count(b"\n!") - (1 if data.startswith(b"!") else 0)
                     if n:
                         now = time.time()
                         with lock:

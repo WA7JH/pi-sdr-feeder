@@ -2,6 +2,10 @@
 
 All notable changes to pi-sdr-feeder. Newest first.
 
+## 1.0.1 — 2026-12-04
+
+- Status page: no longer counts the status line dump978-fa sends when a program connects, so a 978 MHz (UAT) card can't show "RECEIVING" before any real traffic arrives.
+
 ## 1.0.0 — 2026-12-03
 
 First public release.
